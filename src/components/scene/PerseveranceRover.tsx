@@ -244,8 +244,18 @@ export function PerseveranceRover() {
   useEffect(() => {
     return () => {
       contactShadowTex.dispose();
+      // Dispose split wheel BufferGeometries to avoid VRAM leaks when toggling rover assets
+      if (wheelRigs) {
+        for (const rig of wheelRigs) {
+          rig.spinGroup.traverse((child) => {
+            if (child instanceof THREE.Mesh && child.geometry) {
+              child.geometry.dispose();
+            }
+          });
+        }
+      }
     };
-  }, [contactShadowTex]);
+  }, [contactShadowTex, wheelRigs]);
 
   // Base head/dish rotations so gentle scanning pivots relative to NASA default pose
   const baseHeadY = useRef<number | null>(null);

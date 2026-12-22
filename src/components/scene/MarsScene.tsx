@@ -13,6 +13,9 @@ import { ScienceBeaconAndLaser } from './ScienceBeaconAndLaser';
 import { CameraRig } from './CameraRig';
 import { RoverSimulationLoop } from './RoverSimulationLoop';
 import { NavcamPipRenderer } from '../perception/NavcamPipRenderer';
+import { TerrainScienceOverlay } from '../workspace/TerrainScienceOverlay';
+import { LidarPointCloudOverlay } from '../workspace/LidarPointCloudOverlay';
+import { NavResearchOverlay } from '../workspace/NavResearchOverlay';
 
 function AtmosphereController() {
   const { scene } = useThree();
@@ -101,6 +104,9 @@ export function MarsScene() {
         <RockField />
         <ScienceBeaconAndLaser />
         <RouteOverlay />
+        <TerrainScienceOverlay />
+        <NavResearchOverlay />
+        <LidarPointCloudOverlay />
         <RoverSwitch />
         <WheelDust />
         <CameraRig />

@@ -75,7 +75,14 @@ export function setDtmHeightmap(
   height: number,
   elevationScaleM = 16
 ): void {
+  if (width <= 0 || height <= 0 || data.length === 0) {
+    dtmOverride = null;
+    return;
+  }
   dtmOverride = { data, width, height, minY: -elevationScaleM * 0.35, maxY: elevationScaleM * 0.65 };
+}
+export function clearDtmHeightmap(): void {
+  dtmOverride = null;
 }
 export function hasRealDtmLoaded(): boolean {
   return dtmOverride !== null;

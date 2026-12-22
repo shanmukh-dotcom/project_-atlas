@@ -43,10 +43,13 @@ export function createMonoNavcamMaterial(isRock = false): THREE.ShaderMaterial {
   });
 }
 
-export function createSegmentationTerrainMaterial(): THREE.ShaderMaterial {
+export function createSegmentationTerrainMaterial(soilTex?: THREE.DataTexture): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uSunDir: { value: new THREE.Vector3(68, 48, 42).normalize() },
+      uSoilTex: { value: soilTex ?? null },
+      uHasSoilTex: { value: soilTex ? 1.0 : 0.0 },
+      uHalfSpan: { value: 54.0 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vNormalW;
@@ -60,23 +63,28 @@ export function createSegmentationTerrainMaterial(): THREE.ShaderMaterial {
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uSunDir;
+      uniform sampler2D uSoilTex;
+      uniform float uHasSoilTex;
+      uniform float uHalfSpan;
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
 
       void main() {
         vec3 n = normalize(vNormalW);
         float slopeDeg = degrees(acos(clamp(n.y, -1.0, 1.0)));
-        float outOfBounds = max(abs(vWorldPos.x), abs(vWorldPos.z)) > 53.5 ? 1.0 : 0.0;
+        float outOfBounds = max(abs(vWorldPos.x), abs(vWorldPos.z)) > (uHalfSpan - 0.5) ? 1.0 : 0.0;
 
         vec3 safeCol = vec3(0.06, 0.73, 0.50);     // Emerald = firm regolith / bedrock
         vec3 cautionCol = vec3(0.96, 0.62, 0.05);  // Amber = moderate slope (14-25 deg) or loose sand trap
         vec3 hazardCol = vec3(0.94, 0.27, 0.27);   // Red = steep hazard (>25 deg) or canyon wall
 
-        // Detect loose Jezero-inspired aeolian sand ripples matching terrain.ts zones
-        float sandA = length(vec2((vWorldPos.x - 14.5) * 0.9, (vWorldPos.z + 2.5) * 1.15));
-        float sandB = length(vec2((vWorldPos.x + 11.5) * 0.85, (vWorldPos.z + 18.0) * 1.1));
-        float sandC = length(vec2((vWorldPos.x - 2.0) * 0.72, (vWorldPos.z - 19.5) * 1.25));
-        bool isSandTrap = (sandA < 6.4 || sandB < 5.6 || sandC < 6.0);
+        bool isSandTrap = false;
+        if (uHasSoilTex > 0.5 && outOfBounds < 0.5) {
+          vec2 suv = clamp((vWorldPos.xz / (uHalfSpan * 2.0)) + 0.5, 0.0, 1.0);
+          float classId = floor(texture2D(uSoilTex, suv).b * 255.0 + 0.5);
+          // GEOLOGY_CODES index 2 === 'sand' (single source of truth with terrain.ts & A*!)
+          isSandTrap = (abs(classId - 2.0) < 0.4);
+        }
 
         vec3 segCol = safeCol;
         if (slopeDeg >= 25.0 || outOfBounds > 0.5) {
@@ -87,7 +95,6 @@ export function createSegmentationTerrainMaterial(): THREE.ShaderMaterial {
 
         // Preserve subtle sunlit relief shading so contours remain readable
         float shade = 0.66 + max(dot(n, normalize(uSunDir)), 0.0) * 0.42;
-        // Subtle world meter grid overlay on segmented floor
         float gx = abs(fract(vWorldPos.x * 0.5 + 0.5) - 0.5);
         float gz = abs(fract(vWorldPos.z * 0.5 + 0.5) - 0.5);
         float gridLine = (gx > 0.48 || gz > 0.48) ? 0.14 : 0.0;

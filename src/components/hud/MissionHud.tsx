@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   BatteryCharging,
   Camera,
+  Compass,
   Download,
   Flag,
   FlaskConical,
@@ -23,6 +24,7 @@ import { loadDtmFromFile } from '../../sim/dtmLoader';
 import { SOIL_PROPERTIES } from '../../sim/terrain';
 import type { CameraMode, NavStatus } from '../../sim/types';
 import { useSimStore } from '../../store/useSimStore';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 import { TerrainMap } from './TerrainMap';
 
 const CAMERA_OPTIONS: Array<{ id: CameraMode; label: string }> = [
@@ -204,6 +206,14 @@ export function MissionHud() {
               <Camera className="w-3.5 h-3.5 text-cyan-400" />
             </button>
           )}
+          <button
+            onClick={() => useWorkspaceStore.getState().setOpen(true)}
+            className="hud-panel hover:border-cyan-400/70 hover:bg-cyan-500/12 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-cyan-200 flex items-center gap-1.5 cursor-pointer transition"
+            title="ATLAS Research & Mission Centre (Terrain, Physics, Nav Lab, Sensors, AI, Env, Missions, Academy)"
+          >
+            <Compass className="w-3.5 h-3.5 text-cyan-400" />
+            <span className="hidden md:inline">Centre</span>
+          </button>
           <button
             onClick={() => setShowControlsDrawer(!showControlsDrawer)}
             className={`hud-panel px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] flex items-center gap-1.5 cursor-pointer transition ${

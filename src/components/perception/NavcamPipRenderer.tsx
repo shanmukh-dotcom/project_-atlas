@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { buildSoilDataTexture } from '../../engines/terrain/soilDataTexture';
+import { terrainDataManager } from '../../engines/terrain/terrainDataManager';
+import { fulfillPendingFrameCapture } from '../../engines/ml/frameCapture';
+import { computeMarsAtmosphere } from '../../sim/atmosphere';
 import { roverRuntime } from '../../sim/roverRuntime';
 import { useSimStore } from '../../store/useSimStore';
 import {
@@ -21,26 +25,33 @@ export function NavcamPipRenderer() {
   const { gl, scene, camera } = useThree();
   const navcam = useMemo(() => new THREE.PerspectiveCamera(NAVCAM_PIP_FOV, 16 / 9, 0.25, 160), []);
 
+  const terrainRebuildTick = useSimStore((s) => s.terrainRebuildTick);
+  const soilTex = useMemo(() => {
+    void terrainRebuildTick;
+    return buildSoilDataTexture(terrainDataManager.getAnalysisGrid());
+  }, [terrainRebuildTick]);
+
   const shaders = useMemo(
     () => ({
       monoTerrain: createMonoNavcamMaterial(false),
       monoRock: createMonoNavcamMaterial(true),
-      segTerrain: createSegmentationTerrainMaterial(),
+      segTerrain: createSegmentationTerrainMaterial(soilTex),
       segRock: createSegmentationRockMaterial(),
       depth: createDepthMaterial(),
     }),
-    []
+    [soilTex]
   );
 
   useEffect(() => {
     return () => {
+      soilTex.dispose();
       shaders.monoTerrain.dispose();
       shaders.monoRock.dispose();
       shaders.segTerrain.dispose();
       shaders.segRock.dispose();
       shaders.depth.dispose();
     };
-  }, [shaders]);
+  }, [shaders, soilTex]);
 
   const savedMaterials = useRef<Array<{ mesh: THREE.Mesh; mat: THREE.Material | THREE.Material[] }>>([]);
   const sizeVec = useRef(new THREE.Vector2());
@@ -60,6 +71,9 @@ export function NavcamPipRenderer() {
     const cobblesObj = scene.getObjectByName('mars-cobbles');
     const devilsObj = scene.getObjectByName('dust-devils');
     const scienceObj = scene.getObjectByName('science-overlay');
+    const sciOverlayObj = scene.getObjectByName('terrain-science-overlay');
+    const lidarOverlayObj = scene.getObjectByName('lidar-point-cloud');
+    const navResOverlayObj = scene.getObjectByName('nav-research-overlay');
 
     const prevSkyVis = skyObj ? skyObj.visible : true;
     const prevRoverVis = roverObj ? roverObj.visible : true;
@@ -69,6 +83,15 @@ export function NavcamPipRenderer() {
     const prevCobblesVis = cobblesObj ? cobblesObj.visible : true;
     const prevDevilsVis = devilsObj ? devilsObj.visible : true;
     const prevScienceVis = scienceObj ? scienceObj.visible : true;
+    const prevSciOverlayVis = sciOverlayObj ? sciOverlayObj.visible : true;
+    const prevLidarVis = lidarOverlayObj ? lidarOverlayObj.visible : true;
+    const prevNavResVis = navResOverlayObj ? navResOverlayObj.visible : true;
+
+    const hideAuxOverlays = () => {
+      if (sciOverlayObj) sciOverlayObj.visible = false;
+      if (lidarOverlayObj) lidarOverlayObj.visible = false;
+      if (navResOverlayObj) navResOverlayObj.visible = false;
+    };
 
     const swap = (obj: THREE.Object3D | undefined, mat: THREE.Material) => {
       if (!obj) return;
@@ -93,6 +116,7 @@ export function NavcamPipRenderer() {
       if (cobblesObj) cobblesObj.visible = false;
       if (devilsObj) devilsObj.visible = false;
       if (scienceObj) scienceObj.visible = false;
+      hideAuxOverlays();
       swap(terrainObj, shaders.segTerrain);
       swap(rockGroup, shaders.segRock);
     } else if (mode === 'depth') {
@@ -103,6 +127,7 @@ export function NavcamPipRenderer() {
       if (cobblesObj) cobblesObj.visible = false;
       if (devilsObj) devilsObj.visible = false;
       if (scienceObj) scienceObj.visible = false;
+      hideAuxOverlays();
       swap(terrainObj, shaders.depth);
       swap(rockGroup, shaders.depth);
     } else if (applyMonoOverride) {
@@ -113,6 +138,7 @@ export function NavcamPipRenderer() {
       if (cobblesObj) cobblesObj.visible = false;
       if (devilsObj) devilsObj.visible = false;
       if (scienceObj) scienceObj.visible = false;
+      hideAuxOverlays();
       swap(terrainObj, shaders.monoTerrain);
       swap(rockGroup, shaders.monoRock);
     }
@@ -132,12 +158,20 @@ export function NavcamPipRenderer() {
       if (cobblesObj) cobblesObj.visible = prevCobblesVis;
       if (devilsObj) devilsObj.visible = prevDevilsVis;
       if (scienceObj) scienceObj.visible = prevScienceVis;
+      if (sciOverlayObj) sciOverlayObj.visible = prevSciOverlayVis;
+      if (lidarOverlayObj) lidarOverlayObj.visible = prevLidarVis;
+      if (navResOverlayObj) navResOverlayObj.visible = prevNavResVis;
     };
   };
 
   useFrame(() => {
     const store = useSimStore.getState();
-    const { cameraMode, perceptionMode, showNavcamPip } = store;
+    const { cameraMode, perceptionMode, showNavcamPip, solHour, dustTau } = store;
+    const atm = computeMarsAtmosphere(solHour, dustTau);
+    shaders.monoTerrain.uniforms.uSunDir.value.copy(atm.sunDir);
+    shaders.monoRock.uniforms.uSunDir.value.copy(atm.sunDir);
+    shaders.segTerrain.uniforms.uSunDir.value.copy(atm.sunDir);
+    shaders.segRock.uniforms.uSunDir.value.copy(atm.sunDir);
 
     gl.getSize(sizeVec.current);
     const fullW = sizeVec.current.x;
@@ -170,6 +204,7 @@ export function NavcamPipRenderer() {
     }
 
     gl.render(scene, camera);
+    fulfillPendingFrameCapture(gl.domElement);
 
     if (restoreMain) restoreMain();
     scene.background = prevBg;

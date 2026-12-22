@@ -32,11 +32,18 @@ const tmpHemiGround = new THREE.Color();
 const tmpFog = new THREE.Color();
 const tmpSunDir = new THREE.Vector3();
 
+let cachedKey = '';
+let cachedAtm: MarsAtmosphereState | null = null;
+
 /**
  * Physical Martian atmosphere & thermal state driven by Sol time-of-day (MTC hours)
  * and dust optical depth (tau: 0.2 clear .. 2.2 regional dust storm).
+ * Memoized by quantized (solHour, dustTau) to prevent redundant per-frame allocations.
  */
 export function computeMarsAtmosphere(solHour: number, dustTau: number): MarsAtmosphereState {
+  const key = `${Math.round(solHour * 100)}_${Math.round(dustTau * 100)}`;
+  if (cachedAtm && key === cachedKey) return cachedAtm;
+  cachedKey = key;
   // Sun rises ~06:00, transits ~12:00, sets ~18:00 (slight twilight range 05:30..19:30)
   const dayPhase = ((solHour - 6.0) / 12.0) * Math.PI; // 0 = sunrise, pi/2 = noon, pi = sunset
   const sinElev = Math.sin(dayPhase);
@@ -113,7 +120,7 @@ export function computeMarsAtmosphere(solHour: number, dustTau: number): MarsAtm
   const fogNear = lerp(48, 12, stormFactor);
   const fogFar = lerp(176, 62, stormFactor);
 
-  return {
+  cachedAtm = {
     sunDir: tmpSunDir.clone(),
     elevationDeg,
     sunIrradianceWm2,
@@ -132,4 +139,5 @@ export function computeMarsAtmosphere(solHour: number, dustTau: number): MarsAtm
     fogFar,
     twilightFactor,
   };
+  return cachedAtm;
 }

@@ -4,6 +4,11 @@ import { MissionHud } from './components/hud/MissionHud';
 import { RehearsalOverlay } from './components/hud/RehearsalOverlay';
 import { NavcamHudOverlay } from './components/perception/NavcamHudOverlay';
 import { MarsScene } from './components/scene/MarsScene';
+import { AtlasCentre } from './components/workspace/AtlasCentre';
+import { registerProceduralResetHook } from './engines/terrain/terrainDataManager';
+import { clearDtmHeightmap } from './sim/terrain';
+
+registerProceduralResetHook(clearDtmHeightmap);
 
 export function App() {
   return (
@@ -14,6 +19,7 @@ export function App() {
         <RehearsalOverlay />
         <MissionHud />
         <ManualPad />
+        <AtlasCentre />
       </ErrorBoundary>
     </main>
   );

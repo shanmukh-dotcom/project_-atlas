@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react';
 import { useSimStore } from '../../store/useSimStore';
+import { useWorkspaceStore } from '../../store/useWorkspaceStore';
 
 /**
  * Handles keyboard driving (WASD / Arrow keys), Space pause, Escape rehearsal cancel,
@@ -24,7 +25,14 @@ export function ManualPad() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (useWorkspaceStore.getState().isOpen) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
 
       if (e.code === 'Escape') {
         const s = useSimStore.getState();

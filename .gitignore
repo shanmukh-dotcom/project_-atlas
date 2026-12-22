@@ -22,3 +22,6 @@ Thumbs.db
 # Unused local photogrammetry scans (kept locally, excluded from Git/Vercel deploys)
 public/models/mars_landscape.glb
 public/models/mars_landscape (1).glb
+
+# Local LinkedIn demo video exports (kept locally, excluded from Git/Vercel deploys)
+*.mp4
