@@ -578,6 +578,7 @@ export const useSimStore = create<SimStoreState>((set, get) => ({
       blockedWarning: null,
       lastReplanDeltaM: null,
       navStatus: autoStart ? 'NAVIGATING' : 'IDLE',
+      cameraMode: autoStart && state.rehearsalPhase === 'idle' ? 'chase' : state.cameraMode,
       replanFlashTick: state.replanFlashTick + 1,
     });
     state.pushAlert(

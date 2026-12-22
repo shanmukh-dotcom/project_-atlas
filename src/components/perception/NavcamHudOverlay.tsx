@@ -245,6 +245,7 @@ export function NavcamHudOverlay() {
 
   return (
     <div
+      data-guide="rover-cam"
       className={`${pipVisibility} flex-col fixed top-[62px] z-20 w-[268px] border border-white/18 shadow-2xl overflow-hidden pointer-events-auto bg-transparent`}
     >
       {/* Compact Header (only header & footer use translucent backdrop, keeping aperture 100% transparent to WebGL scissor!) */}

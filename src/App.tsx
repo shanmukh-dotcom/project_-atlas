@@ -1,4 +1,5 @@
 import { ErrorBoundary } from './components/hud/ErrorBoundary';
+import { FirstTimeGuide } from './components/hud/FirstTimeGuide';
 import { ManualPad } from './components/hud/ManualPad';
 import { MissionHud } from './components/hud/MissionHud';
 import { RehearsalOverlay } from './components/hud/RehearsalOverlay';
@@ -19,6 +20,7 @@ export function App() {
         <RehearsalOverlay />
         <MissionHud />
         <ManualPad />
+        <FirstTimeGuide />
         <AtlasCentre />
       </ErrorBoundary>
     </main>

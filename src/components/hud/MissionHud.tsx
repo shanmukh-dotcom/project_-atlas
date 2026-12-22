@@ -7,6 +7,7 @@ import {
   Download,
   Flag,
   FlaskConical,
+  HelpCircle,
   Mountain,
   Pause,
   Play,
@@ -168,6 +169,7 @@ export function MissionHud() {
         </div>
 
         <nav
+          data-guide="camera"
           className="pointer-events-auto hidden sm:flex items-center hud-panel p-0.5"
           aria-label="Camera views"
         >
@@ -207,6 +209,7 @@ export function MissionHud() {
             </button>
           )}
           <button
+            data-guide="centre"
             onClick={() => useWorkspaceStore.getState().setOpen(true)}
             className="hud-panel hover:border-cyan-400/70 hover:bg-cyan-500/12 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-cyan-200 flex items-center gap-1.5 cursor-pointer transition"
             title="ATLAS Research & Mission Centre (Terrain, Physics, Nav Lab, Sensors, AI, Env, Missions, Academy)"
@@ -215,6 +218,7 @@ export function MissionHud() {
             <span className="hidden md:inline">Centre</span>
           </button>
           <button
+            data-guide="lab"
             onClick={() => setShowControlsDrawer(!showControlsDrawer)}
             className={`hud-panel px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] flex items-center gap-1.5 cursor-pointer transition ${
               showControlsDrawer
@@ -549,6 +553,12 @@ export function MissionHud() {
                 <Download className="w-3 h-3" /> Trace ({trace.length})
               </button>
             </div>
+            <button
+              onClick={() => window.dispatchEvent(new Event('atlas:replay-guide'))}
+              className="hud-btn py-1 px-2 font-mono text-[9px] uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer text-cyan-200 border-cyan-400/40"
+            >
+              <HelpCircle className="w-3 h-3 text-cyan-400" /> Replay Quick Guide
+            </button>
 
             <div className="md:hidden border-t border-white/10 pt-2 flex justify-center">
               <TerrainMap size={220} allowExpand={false} />
@@ -584,7 +594,7 @@ export function MissionHud() {
       {/* === BOTTOM BAR === */}
       <footer className="flex items-end justify-between gap-3 pointer-events-none">
         <div className="pointer-events-auto flex flex-col items-start gap-2">
-          <div className="hidden md:block w-fit">
+          <div data-guide="map" className="hidden md:block w-fit">
             <TerrainMap />
           </div>
 
@@ -634,7 +644,7 @@ export function MissionHud() {
           </div>
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 hud-panel p-1.5">
+        <div data-guide="actions" className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5 hud-panel p-1.5">
           <div className="flex items-center border-r border-white/12 pr-1.5 gap-1">
             <button
               onClick={() => setTool('waypoint')}
