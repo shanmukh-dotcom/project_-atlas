@@ -1,60 +1,238 @@
-# ATLAS — Autonomous Terrain Analysis, Locomotion and Exploration System
+<div align="center">
 
-Interactive browser-based 3D Mars rover simulator and modular robotics research platform built around **NASA's Perseverance** GLB rover inside a Jezero Crater-inspired planetary environment. Preserves the cinematic Mars simulation while adding an opt-in **ATLAS Research & Mission Centre** (`Centre` button in the top bar) covering Terrain Science, Rover Physics, Navigation Research, Sensor Simulation, real **ONNX Runtime Web** ML inference, Mars Environmental Science, Mission Operations/Replay, and Academy/Challenges.
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--                          ATLAS · MARS MISSION LAB                      -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
 
-> **Simulation & ML Notice:** The default terrain is procedural Jezero-inspired (with an uploader requiring explicit elevation/span metadata for real grayscale PNG / uncompressed baseline GeoTIFF DTMs). Default Navcam overlays (`MONO`, `DET`, `SEG`, `DPT`) are **simulated directly from 3D scene geometry and shaders (`SIMULATED · GEOMETRY ONLY — NO ML`)**. Real browser ML inference runs **only** when explicitly activated in `Centre → AI Lab`, using a lazy-loaded `onnxruntime-web` model (`public/models/atlas-terrain-mlp.onnx`, 181-parameter synthetic Mars-palette MLP — a real WebGPU/WASM execution & benchmarking demonstration, not a JPL/HiRISE-trained flight detector).
+# ◈ ATLAS
 
-## Core Simulation Features (Default View)
+### **Autonomous Terrain Analysis, Locomotion & Exploration System**
 
-- **NASA Perseverance GLB + Procedural Fallback** — Loads `public/models/25042_Perseverance.glb` with split 6-wheel spinning & front/rear Ackermann-steering rigs, independent per-wheel vertical suspension grounding, Mastcam-Z head scanning, and toggleable `ATLAS-01 Proc` procedural fallback.
-- **Jezero-Inspired Geological Surface** — Layered sedimentary canyon rim walls, impact craters with raised ejecta rims, tileable Sobel normal-mapped regolith ripples, pitted basalt boulders, cobble scatter, drifting dust devils, and distinct soil classes (`bedrock`, `carbonate`, `regolith`, `sand`) with physical friction `μ`, rolling resistance, sinkage, and chevron grouser tracks.
-- **Slope- & Soil-Aware A* + Reactive Avoidance** — 8-connected A* costmap with `2.15m` clearance padding, corner guards, outward escape expansion, `Slope + Soil` vs `Distance-Only` comparison, reactive potential-field + tangent steering, dynamic `+ Rock on Route` replanning, and **`AutoNav Local` fog-of-war** discovery.
-- **Mars Physics, MMRTG & Atmosphere** — Real `g = 3.71 m/s²`, `m = 1,025 kg`, normal force `mg cos θ`, traction limit `μN`, wheel-encoder vs. VO slip drift, steady `110 W` **MMRTG** + cold-weather heater load vs. battery buffer, `1× Real (4.2 cm/s) / 25× / 80×` time scales, dynamic **Sol Hr** (including Mie blue sunset halo) and **Dust τ** storm controls.
-- **Science Cache, Comms Delay & DTM Loader** — 6 named mineral outcrops (`MÁAZ-01` .. `ROCHETTE-06`) with pulsing cyan SuperCam LIBS laser scan + sample tube log, toggleable simulated Earth–Mars one-way light-time command queue (`4s` scaled ≈ `11m` real), exportable JSON mission trace, and grayscale **HiRISE DTM (`.png`)** uploader.
-- **Simulated Rover Cam (PiP & Full-Screen)** — `Mono`, occlusion-culled `Detect` boxes, `Segment` (`Safe`, `Slope / Loose Sand`, `Hazard`, `Rock` via shared `uSoilTex` lookup), and `Depth` (`1.5m–48m`), clearly marked `SIMULATED · GEOMETRY ONLY (NO ML)`.
-- **One-Click Rehearsal Mode** — 3-second countdown + 72-second showcase sequence (`Stop` or `Esc` to cancel anytime).
+*A cinematic, browser-native 3D Mars rover simulator & robotics research platform powered by NASA's Perseverance rover model, slope/soil-aware pathfinding, physics-inspired modeling, and real WebGPU ONNX inference.*
 
-## ATLAS Research & Mission Centre (`Centre`, All Optional & Default Off)
+<br/>
 
-1. **Terrain Science (`src/engines/terrain/`)** — Explicit-scale PNG/WebP & uncompressed baseline GeoTIFF ingestion, elevation/slope/roughness/curvature grids, morphological geology estimation (labeled as estimate, not spectral confirmation), explainable hazard scores & thresholds, dataset switching/procedural reset, and optional 3D draped overlays (`Elevation`, `Slope`, `Roughness`, `Geology`, `Traversability`, `Hazard`).
-2. **Rover Physics (`src/engines/physics/`)** — Fixed `1/60s` timestep accumulator, 6-wheel rocker-bogie differential & load-distribution model, motor torque/gear-ratio (160:1) & quasi-static soil slip/sinkage approximation (not proprietary JPL specs or validated Bekker-Wong), mobility fault codes, and separated MMRTG/computing/heater/motor/instrument/aux power-flow SVG diagram.
-3. **Navigation Research (`src/engines/navigation/`)** — Independent `Dijkstra`, `A*`, `Weighted A* (ε = 1.8)`, `D* Lite`, and seeded continuous `RRT*` planners alongside the default A* engine, oriented-ellipse rock clearance, configurable cost weights, multi-waypoint queue, deterministic 5-planner benchmark, and optional 3D explored-nodes/tree overlay.
-4. **Sensors & Perception (`src/engines/sensors/`)** — Central Sensor Manager with independent enable/fault toggles, stereo disparity & quadratic depth uncertainty, throttled `2 Hz` 3D LiDAR point cloud + obstacle clustering (default off), noisy/drifting 6-axis IMU, quantized 6-wheel encoders, Kalman-inspired pose fusion, and dust optical-depth degradation.
-5. **AI / ML Lab (`src/engines/ml/`)** — Lazy-loaded `onnxruntime-web` adapter (WebGPU → WASM fallback, zero CDN/initial-bundle impact), one-shot live WebGL frame capture (`preserveDrawingBuffer` stays `false`), custom `.onnx` upload, pixel-level Precision/Recall/F1/IoU/mIoU benchmarking helpers against labeled masks, and explicit model provenance/limitations.
-6. **Mars Environmental Science (`src/engines/environment/`)** — CO₂ ideal-gas density (`ρ = P / (188.92·T_K)`), air/surface/WEB thermal-inertia ODE, thin-air aerodynamic drag, dust optical depth/visibility/optional accumulation, Beer-Lambert solar irradiance, relative radiation index (not calibrated mSv dosimetry), and 5 reproducible environmental events (`Regional Dust Storm`, `Local Dust Devil`, `Cold Snap`, `Solar Conjunction Blackout`, etc.).
-7. **Mission Operations & Replay (`src/engines/missions/`)** — 8-stage state machine, IndexedDB mission persistence with in-memory fallback, non-destructive replay timeline scrubber + SVG telemetry chart, structured mission reports, and JSON / unit-labeled CSV exports.
-8. **Academy & Research Centre (`src/engines/academy/`)** — 7-discipline curriculum, Beginner/Intermediate/Advanced guided modules, 6 live pass/fail engineering challenges, and reproducible saved experiment snapshots.
+[![React 19](https://img.shields.io/badge/React-19-0f172a?style=for-the-badge&logo=react&logoColor=22d3ee)](https://react.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-0f172a?style=for-the-badge&logo=typescript&logoColor=38bdf8)](https://www.typescriptlang.org)
+[![Three.js](https://img.shields.io/badge/Three.js-R3F-0f172a?style=for-the-badge&logo=threedotjs&logoColor=f97316)](https://threejs.org)
+[![ONNX Runtime Web](https://img.shields.io/badge/ONNX_Runtime-WebGPU_%2F_WASM-0f172a?style=for-the-badge&logo=onnx&logoColor=22d3ee)](https://onnxruntime.ai)
+[![Vitest](https://img.shields.io/badge/Tests-31%2F31_Passing-0f172a?style=for-the-badge&logo=vitest&logoColor=10b981)](#local-setup--testing)
+[![Mars Gravity](https://img.shields.io/badge/Mars_Gravity-3.71_m%2Fs²-0f172a?style=for-the-badge&color=f97316)](#engineering-modules-atlas-centre)
 
-## Local Setup & Tests
+<br/>
+
+[**🚀 Watch Full Demo (3:49)**](https://github.com/shanmukh-dotcom/project_-atlas/releases/download/v1.0.0/atlas-linkedin-demo-v3.mp4)
+&nbsp;·&nbsp;
+[**▲ Deploy on Vercel**](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshanmukh-dotcom%2Fproject_-atlas)
+&nbsp;·&nbsp;
+[**◎ Mission Gallery**](#-mission-gallery)
+&nbsp;·&nbsp;
+[**⚙ Architecture**](#-system-architecture)
+&nbsp;·&nbsp;
+[**🧪 Research Modules**](#-engineering-modules-atlas-centre)
+
+<br/>
+
+<!-- Animated Preview GIF (autoplays silently right on GitHub!) -->
+<img src="docs/screenshots/atlas-preview.gif" alt="ATLAS Mars Rover Live A* Replanning Preview" width="760" />
+
+<br/>
+
+> **Live Demo:** *Add your deployed `*.vercel.app` link here after importing into Vercel* — one-click setup via [**Deploy on Vercel**](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshanmukh-dotcom%2Fproject_-atlas).
+
+</div>
+
+---
+
+## ☄ Full Narrated Demo Video
+
+Watch the complete **3 min 49 sec pure `Cinematic` walkthrough** — narrated step by step with visible cursor actions covering live A\* boulder replanning, `Navcam` perception, `Geology` overlays, 5-planner benchmarking, 3D LiDAR point clouds, real **WebGPU ONNX** inference, and Martian dust storms:
+
+<div align="center">
+
+[![Watch Full ATLAS Cinematic Demo](docs/screenshots/dust-storm-finale.png)](https://github.com/shanmukh-dotcom/project_-atlas/releases/download/v1.0.0/atlas-linkedin-demo-v3.mp4)
+
+**[▶ Download / Play `atlas-linkedin-demo-v3.mp4` (1280×720 · H.264 · GitHub Release `v1.0.0`)](https://github.com/shanmukh-dotcom/project_-atlas/releases/download/v1.0.0/atlas-linkedin-demo-v3.mp4)**
+
+</div>
+
+---
+
+## ✦ Why ATLAS?
+
+Testing planetary rover autonomy normally means configuring heavy stacks like **ROS 2 + Gazebo**. **ATLAS** was built for **robotics students, aerospace engineers, researchers, and space enthusiasts** who want to open a single browser tab and:
+
+- Drive **NASA's Perseverance rover** across Jezero-inspired Martian terrain (**defaulting directly to smooth `Cinematic` tracking camera**).
+- Drop boulders onto the live path and **watch slope- and soil-aware A\* replan in real time** with reactive steering and zero stalling.
+- Inspect **6-wheel rocker-bogie loads, MMRTG power flow, sensor noise, Kalman fusion, and 3D LiDAR scans**.
+- Compare **five independent path planners** (`Dijkstra`, `A*`, `Weighted A*`, `D* Lite`, `RRT*`) on identical terrain.
+- Execute **genuine `onnxruntime-web` neural network inference** lazily on the browser GPU via **WebGPU** (with automatic WASM fallback).
+
+---
+
+## ◎ Mission Gallery
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/hero-cinematic.png" alt="Hero Cinematic View" />
+      <br/><b>Cinematic Hero View (Default)</b><br/><sub>NASA Perseverance GLB, canyon rim, Terrain Map &amp; live Rover Cam PiP</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/live-replanning.png" alt="Live A* Replanning" />
+      <br/><b>Live A* Boulder Detour</b><br/><sub><code>+ Rock on Route</code> triggers dynamic replanning &amp; critical hazard boxes</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/terrain-geology.png" alt="Terrain Science Geology Overlay" />
+      <br/><b>Terrain Science · Geology Overlay</b><br/><sub>Optional bedrock, regolith, carbonate &amp; loose sand strata layer</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/lidar-pointcloud.png" alt="3D LiDAR Point Cloud" />
+      <br/><b>3D LiDAR Point Cloud</b><br/><sub>Throttled 2 Hz laser returns scanning craters, terrain &amp; boulders</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/nav-benchmark.png" alt="5-Planner Benchmark Suite" />
+      <br/><b>Nav Lab · 5-Planner Benchmark</b><br/><sub>Dijkstra, A*, Weighted A*, D* Lite &amp; continuous RRT* side by side</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/ai-lab-webgpu.png" alt="AI Lab WebGPU ONNX Inference" />
+      <br/><b>AI Lab · Real WebGPU ONNX</b><br/><sub>Live pixel-level neural network segmentation running directly on GPU</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## ⚙ System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Scene["3D Mars Viewport (Three.js / R3F)"]
+        A["Perseverance GLB\n6-Wheel Rig + Suspension"]
+        B["Jezero-Inspired Terrain\n& Layered Canyon Rim"]
+        C["Dynamic Sol Sky\n& Dust Atmosphere"]
+        D["Optional 3D Overlays\nGeology · LiDAR · Nav Tree"]
+    end
+
+    subgraph Core["Simulation Core"]
+        S["Zustand Stores\nuseSimStore / useWorkspaceStore"]
+        P["RoverSimulationLoop\ng = 3.71 m/s² · A* + Reactive"]
+        N["NavcamPipRenderer\nGeometry Shaders + Frame Capture"]
+    end
+
+    subgraph Centre["ATLAS Research & Mission Centre (8 Modular Engines)"]
+        E1["Terrain Science\nPNG / GeoTIFF DEM"]
+        E2["Rover Physics\nRocker-Bogie & MMRTG"]
+        E3["Nav Research\n5 Planners + Benchmarks"]
+        E4["Sensors\nStereo · LiDAR · IMU · Kalman"]
+        E5["AI Lab\nLazy ONNX Runtime WebGPU"]
+        E6["Environment\nCO₂ · Thermal · Storms"]
+        E7["Missions\nIndexedDB + Replay + CSV"]
+        E8["Academy\n7 Disciplines · 6 Challenges"]
+    end
+
+    Scene <--> P
+    P <--> S
+    N --> E5
+    S <--> Centre
+    E1 --> D
+    E3 --> D
+    E4 --> D
+```
+
+---
+
+## 🛸 Core Simulator Features (Zero-Clutter Default View)
+
+- **Default `Cinematic` Tracking Camera** — Smoothly orbits and tracks Perseverance across the canyon basin (`Orbit`, `Chase`, `Cinematic`, and first-person `Navcam` switchable anytime).
+- **NASA Perseverance GLB + Procedural Fallback** — Loads `public/models/25042_Perseverance.glb` with split 6-wheel spinning & Ackermann-steering rigs, independent vertical suspension travel (`[-0.22 m, +0.16 m]`), Mastcam-Z head scanning, and toggleable `ATLAS-01 Proc` fallback.
+- **Jezero-Inspired Geological Terrain** — Layered sedimentary canyon walls, impact craters with raised ejecta rims, Sobel normal-mapped regolith ripples, basalt boulders, cobble scatter, dust devils, and four soil classes (`bedrock`, `carbonate`, `regolith`, `sand`).
+- **Slope- & Soil-Aware A\* + Reactive Avoidance** — 8-connected A\* costmap with `2.15 m` clearance padding, corner guards, outward escape expansion, `Slope + Soil` vs `Distance-Only` comparison, dynamic `+ Rock on Route` replanning, and **`AutoNav Local` fog-of-war** discovery.
+- **Science Cache & Comms Delay** — 6 named mineral outcrops (`MÁAZ-01` .. `ROCHETTE-06`) with SuperCam LIBS laser scan + sample tube cache, plus simulated Earth–Mars one-way light-time command queue (`4 s` sim ≈ `11 min` light time).
+- **Simulated Rover Cam (PiP & Full-Screen)** — `Mono`, occlusion-culled `Detect` boxes, `Segment`, and `Depth` (`1.5 m–48 m`), explicitly labeled **`SIMULATED · GEOMETRY ONLY (NO ML)`**.
+
+---
+
+## 🧪 Engineering Modules (`Centre`)
+
+All advanced engineering workspaces open cleanly via **`Centre`** in the top bar (all 3D overlays default **OFF** so the cinematic landing scene stays pristine):
+
+| # | Module | Directory | Capabilities |
+| :-: | :--- | :--- | :--- |
+| 1 | **Terrain Science** | `src/engines/terrain/` | Explicit-scale PNG/WebP & uncompressed baseline GeoTIFF ingestion, elevation/slope/roughness/curvature grids, morphological geology estimates, explainable hazard scoring & 6 optional 3D overlays. |
+| 2 | **Rover Physics** | `src/engines/physics/` | Fixed `1/60 s` timestep accumulator, Mars `g = 3.71 m/s²`, 6-wheel rocker-bogie differential & load model, motor torque/gear ratio (`160:1`), slip/sinkage, fault codes & separated **`110 W` radioisotope MMRTG** power-flow SVG. |
+| 3 | **Nav Research** | `src/engines/navigation/` | Independent `Dijkstra`, `A*`, `Weighted A* (ε = 1.8)`, `D* Lite`, and seeded continuous `RRT*`, oriented-ellipse clearance, tunable cost weights, multi-waypoint queue & deterministic 5-planner benchmark. |
+| 4 | **Sensor Suite** | `src/engines/sensors/` | Central Sensor Manager with fault injection, stereo disparity & uncertainty, throttled `2 Hz` 3D LiDAR point cloud + clusters, noisy/drifting 6-axis IMU, quantized wheel encoders, Kalman pose fusion & dust degradation. |
+| 5 | **AI / ML Lab** | `src/engines/ml/` | Lazy-loaded **`onnxruntime-web`** (WebGPU → WASM fallback, zero initial bundle bloat), one-shot WebGL capture (`preserveDrawingBuffer: false`), custom `.onnx` upload & Precision/Recall/F1/IoU/mIoU helpers. |
+| 6 | **Environment** | `src/engines/environment/` | Ideal-gas CO₂ density (`ρ = P / (188.92·T_K)`), air/surface/WEB thermal-inertia ODE, thin-air drag, visibility/dust accumulation, Beer-Lambert irradiance, relative radiation index & 5 reproducible Mars events. |
+| 7 | **Missions & Replay** | `src/engines/missions/` | 8-stage mission state machine, IndexedDB persistence with in-memory fallback, non-destructive timeline scrubber + SVG telemetry chart, structured mission reports & JSON / unit-labeled CSV export. |
+| 8 | **Academy** | `src/engines/academy/` | 7-discipline curriculum (`Beginner` / `Intermediate` / `Advanced`), 6 live pass/fail engineering challenges & reproducible saved experiment snapshots. |
+
+---
+
+## 🛡 Honest Simulation & ML Provenance Notice
+
+ATLAS intentionally separates **verified calculations**, **engineering approximations**, and **real ML**:
+
+- **Terrain:** Default Mars basin is procedural Jezero-inspired (not measured HiRISE telemetry unless you upload a scaled DEM raster). Geological classes are morphological estimates, not spectral mineral confirmations.
+- **Default Navcam Views:** Purely geometry/shader projections — **no ML runs** in `MONO`, `DET`, `SEG`, or `DPT`.
+- **AI Lab ONNX Model:** `public/models/atlas-terrain-mlp.onnx` (`1,087 B`, ONNX IR v7 / Opset 13) is a real `5 → 16 → 5` ReLU/Softmax MLP (`181` params) trained on synthetic Mars-palette patches to demonstrate genuine WebGPU/WASM execution & benchmarking — **not** a JPL/HiRISE-trained flight detector.
+- **Physics & Environment:** Soil/rocker-bogie dynamics are documented quasi-static engineering approximations (not validated Bekker-Wong or proprietary JPL specs), and the radiation index is relative exposure (not calibrated mSv dosimetry).
+
+---
+
+## ⌨ Controls & Shortcuts
+
+| Input | Action |
+| :--- | :--- |
+| `Orbit` / `Chase` / `Cinematic` / `Navcam` | Switch camera view (defaults to **`Cinematic`**) |
+| `W A S D` / Arrow Keys | Manual driving (auto-switches from `Auto` to `Manual`) |
+| `Space` | Pause / Resume simulation |
+| `Esc` | Close `Centre`, exit `Navcam`, close `Lab`, or cancel `Rehearse` |
+| Click terrain / map | Set waypoint or place boulder (based on active tool) |
+| `+ Rock on Route` | Drop a boulder onto the active cyan path to trigger live replanning |
+
+---
+
+## Local Setup & Testing
 
 Requires **Node.js 22.12+** and npm.
 
 ```bash
+git clone https://github.com/shanmukh-dotcom/project_-atlas.git
+cd project_-atlas
 npm install
-npm test
-npm run dev
+npm test      # Runs Vitest suite (8 files · 31 unit tests)
+npm run dev   # Starts local Vite dev server
 ```
 
-Unit tests (`vitest`) cover all 8 engine modules under `src/engines/*/*.test.ts`.
-
-## Production Build & Preview
+### Production Build & Preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Deploy to Vercel
+### Deploy to Vercel
 
-1. Push this repository (including `package.json`, `package-lock.json`, `public/models/25042_Perseverance.glb`, and `public/models/atlas-terrain-mlp.onnx`) to GitHub.
-   *(Tip: `public/models/mars_landscape.glb` and `mars_landscape (1).glb` are unused ~32.5 MB scans excluded by `.gitignore`.)*
-2. Import the repository in Vercel (`Vite` preset, build command `npm run build`, output directory `dist`).
-3. Deploy and verify on desktop and mobile.
+1. Click [**Deploy on Vercel**](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshanmukh-dotcom%2Fproject_-atlas) (or import `shanmukh-dotcom/project_-atlas` in Vercel).
+2. Preset: **`Vite`** · Build Command: `npm run build` · Output Directory: `dist` · Env Vars: *none*.
+3. [vercel.json](vercel.json) automatically serves `.wasm` (`application/wasm`), `.onnx` (`application/octet-stream`), and `.glb` (`model/gltf-binary`) with explicit MIME headers.
+
+---
 
 ## Tech Stack
 
-- React 19 + TypeScript (strict)
-- Three.js + React Three Fiber + Drei
-- Tailwind CSS v4 + Zustand
-- ONNX Runtime Web (lazy-loaded WebGPU/WASM)
-- Vite 6 + Vitest 5
+`React 19` · `TypeScript 5.8 (strict)` · `Three.js` · `React Three Fiber` · `Drei` · `Tailwind CSS v4` · `Zustand` · `ONNX Runtime Web (WebGPU / WASM)` · `Vite 6` · `Vitest 5`
+
+<div align="center">
+
+<br/>
+
+Built by **[Shanmukh](https://github.com/shanmukh-dotcom)** · Explore Mars. Question every equation.
+
+</div>

@@ -276,7 +276,7 @@ export const useSimStore = create<SimStoreState>((set, get) => ({
   navKnowledgeMode: 'global',
   showCompareRoute: false,
   driveMode: 'auto',
-  cameraMode: 'orbit',
+  cameraMode: 'cinematic',
   perceptionMode: 'detection',
   tool: 'waypoint',
   navStatus: 'IDLE',
